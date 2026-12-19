@@ -1,1 +1,10 @@
-es marrón con rojo y un dado/sorteo, sin depender de imágenes externas
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" rx="96" fill="#2b1d14"/>
+  <rect x="44" y="44" width="424" height="424" rx="72" fill="#e8d8c8" stroke="#b91c1c" stroke-width="14"/>
+  <rect x="136" y="136" width="240" height="240" rx="44" fill="#b91c1c"/>
+  <circle cx="196" cy="196" r="22" fill="#fff5f5"/>
+  <circle cx="316" cy="196" r="22" fill="#fff5f5"/>
+  <circle cx="256" cy="256" r="24" fill="#fff5f5"/>
+  <circle cx="196" cy="316" r="22" fill="#fff5f5"/>
+  <circle cx="316" cy="316" r="22" fill="#fff5f5"/>
+</svg>
