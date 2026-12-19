@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rifa</title>
+  <!-- OCR en el navegador (opcional, requiere internet la primera vez) -->
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --bg: #111827;
+      --panel: #1f2937;
+      --card: #ffffff;
+      --ink: #111827;
+      --muted: #6b7280;
+      --accent: #dc2626;
+      --accent-dark: #991b1b;
+      --ok-bg: #dcfce7;
+      --ok: #166534;
+      --warn-bg: #fef3c7;
+      --warn: #92400e;
+      --border: #e5e7eb;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: #f9fafb;
+    }
+    .wrap { max-width: 1120px; margin: 0 auto; padding: 18px; }
+    .top {
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 16px;
+      padding: 18px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .title-edit {
+      font-size: 1.9rem;
+      font-weight: 900;
+      color: var(--accent);
+      border: 2px dashed #fca5a5;
+      border-radius: 10px;
+      padding: 6px 12px;
+      min-width: 260px;
+      max-width: 520px;
+      width: 100%;
+    }
+    .config-inline { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .config-inline input {
+      width: 105px;
+      padding: 8px 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-weight: 700;
+    }
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tab {
+      background: var(--panel);
+      color: #e5e7eb;
+      border: 1px solid #374151;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .tab.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+    .card {
+      display: none;
+      background: var(--card);
+      color: var(--ink);
+      border-radius: 16px;
+      padding: 22px;
+    }
+    .card.active { display: block; }
+    .prizes-live {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .prize-box label { display: block; font-size: 0.85rem; font-weight: 800; color: var(--muted); margin-bottom: 4px; }
+    .prize-box textarea {
+      width: 100%;
+      min-height: 78px;
+      padding: 10px;
+      border: 2px solid var(--border);
+      border-radius: 10px;
+      font: inherit;
+      font-size: 1.02rem;
+      font-weight: 600;
+    }
+    .btn {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      padding: 13px 22px;
+      border-radius: 12px;
+      font-size: 1.05rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--accent-dark); }
+    .btn.sec { background: #374151; }
+    .btn.ghost { background: #fff; color: var(--ink); border: 1px solid var(--border); }
+    .live-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 18px; }
+    .results-grid { display: grid; gap: 12px; }
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 16px 18px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      font-size: 1.15rem;
+    }
+    .result-row.won { background: var(--ok-bg); border-color: #86efac; }
+    .result-row.vacant { background: var(--warn-bg); border-color: #fcd34d; }
+    .num-badge {
+      font-size: 1.6rem;
+      font-weight: 900;
+      background: #111827;
+      color: #fff;
+      padding: 4px 14px;
+      border-radius: 10px;
+      margin-right: 10px;
+    }
+    .ocr-box {
+      border: 2px dashed #9ca3af;
+      border-radius: 14px;
+      padding: 18px;
+      background: #f9fafb;
+      margin-bottom: 16px;
+    }
+    .grid-nums {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(105px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .cell {
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 6px;
+      text-align: center;
+      cursor: pointer;
+      background: #f3f4f6;
+    }
+    .cell.sold { background: var(--ok-bg); border-color: #86efac; color: var(--ok); font-weight: 700; }
+    .cell .small { font-size: 0.72rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    textarea.list-edit { width: 100%; min-height: 190px; padding: 10px; border-radius: 10px; border: 1px solid var(--border); font: inherit; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="top">
+      <input id="titleInput" class="title-edit" type="text" value="Rifa" aria-label="Título de la rifa" />
+      <div class="config-inline">
+        <label for="totalInput"><strong>Cantidad de números (1–1000):</strong></label>
+        <input id="totalInput" type="number" min="1" max="1000" value="240" />
+        <span id="summaryPill" style="font-weight:700; color:#374151;">0 vendidos</span>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="live">🎥 Sorteo en vivo</button>
+      <button class="tab" data-tab="photo">📷 Cargar por foto (OCR)</button>
+      <button class="tab" data-tab="grid">🔢 Grilla y edición</button>
+    </div>
+
+    <!-- SORTEO EN VIVO -->
+    <section id="tab-live" class="card active">
+      <h3>Premios (editables delante de la gente)</h3>
+      <div class="prizes-live">
+        <div class="prize-box">
+          <label>1.º Premio</label>
+          <textarea id="prize0">Maltón entero (18 kg)</textarea>
+        </div>
+        <div class="prize-box">
+          <label>2.º Premio</label>
+          <textarea id="prize1">Medio maltón (9 kg)</textarea>
+        </div>
+        <div class="prize-box">
+          <label>3.º Premio</label>
+          <textarea id="prize2">Canasta navideña</textarea>
+        </div>
+        <div class="prize-box">
+          <label>4.º Premio</label>
+          <textarea id="prize3">$50.000</textarea>
+        </div>
+      </div>
+
+      <div class="live-actions">
+        <button class="btn" id="btnDrawAll">🎲 Sortear los 4 premios</button>
+        <button class="btn sec" id="btnDrawOne">Sortear siguiente premio</button>
+        <button class="btn ghost" id="btnClearResults">Reiniciar sorteo</button>
+      </div>
+
+      <div class="results-grid" id="resultsList"></div>
+    </section>
+
+    <!-- CARGA POR FOTO -->
+    <section id="tab-photo" class="card">
+      <h3>Digitalizar lista de vendidos desde foto</h3>
+      <p style="color:var(--muted);">Subí una o más fotos de tu planilla. El lector intenta extraer líneas tipo <code>12 Juan Pérez</code>; revisá el texto abajo antes de aplicar.</p>
+      <div class="ocr-box">
+        <input id="photoInput" type="file" accept="image/*" multiple />
+        <div id="ocrStatus" style="margin-top:10px; font-weight:700; color:#374151;"></div>
+      </div>
+      <textarea id="ocrDraft" class="list-edit" placeholder="Ejemplo:&#10;012, Juan Pérez&#10;045, María Gómez"></textarea>
+      <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn" id="btnApplyDraft">Guardar en la rifa</button>
+        <button class="btn ghost" id="btnExportDraft">Exportar vendidos actuales</button>
+      </div>
+    </section>
+
+    <!-- GRILLA -->
+    <section id="tab-grid" class="card">
+      <input id="searchGrid" type="text" placeholder="Buscar número o nombre..." style="padding:10px; border:1px solid var(--border); border-radius:10px; width:100%; max-width:340px;" />
+      <div class="grid-nums" id="gridNums"></div>
+    </section>
+  </div>
+
+  <script>
+    const KEY = 'rifa_vivo_v2';
+    const defaultData = {
+      title: 'Rifa',
+      total: 240,
+      prizes: [
+        'Maltón entero (18 kg)',
+        'Medio maltón (9 kg)',
+        'Canasta navideña',
+        '$50.000'
+      ],
+      buyers: {},
+      results: []
+    };
+
+    let data = (() => {
+      try { return { ...structuredClone(defaultData), ...JSON.parse(localStorage.getItem(KEY) || '{}') }; }
+      catch { return structuredClone(defaultData); }
+    })();
+
+    const save = () => localStorage.setItem(KEY, JSON.stringify(data));
+    const pad = (n, total) => String(n).padStart(String(total).length, '0');
+
+    // Tabs
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Título y cantidad
+    const titleInput = document.getElementById('titleInput');
+    const totalInput = document.getElementById('totalInput');
+    titleInput.value = data.title;
+    totalInput.value = data.total;
+    document.title = data.title;
+
+    titleInput.addEventListener('input', () => {
+      data.title = titleInput.value || 'Rifa';
+      document.title = data.title;
+      save();
+    });
+
+    totalInput.addEventListener('change', () => {
+      const val = Math.max(1, Math.min(1000, parseInt(totalInput.value, 10) || 240));
+      data.total = val;
+      totalInput.value = val;
+      save();
+      renderAll();
+    });
+
+    // Premios
+    for (let i = 0; i < 4; i++) {
+      const el = document.getElementById('prize' + i);
+      el.value = data.prizes[i] || '';
+      el.addEventListener('input', () => {
+        data.prizes[i] = el.value;
+        save();
+      });
+    }
+
+    function pickUniqueNumber() {
+      const used = new Set(data.results.map(r => r.number));
+      const pool = [];
+      for (let i = 1; i <= data.total; i++) if (!used.has(i)) pool.push(i);
+      if (!pool.length) return null;
+      return pool[Math.floor(Math.random() * pool.length)];
+    }
+
+    function drawPrize(index) {
+      const num = pickUniqueNumber();
+      if (num === null) return alert('Ya se sortearon todos los números.');
+      const prizeName = (data.prizes[index] || `Premio ${index + 1}`).trim() || `Premio ${index + 1}`;
+      const buyer = (data.buyers[num] || '').trim();
+      data.results.push({ slot: index + 1, prize: prizeName, number: num, buyer: buyer || null });
+      save();
+      renderResults();
+    }
+
+    document.getElementById('btnDrawAll').addEventListener('click', () => {
+      data.results = [];
+      for (let i = 0; i < 4; i++) drawPrize(i);
+    });
+
+    document.getElementById('btnDrawOne').addEventListener('click', () => {
+      const nextSlot = data.results.length % 4;
+      drawPrize(nextSlot);
+    });
+
+    document.getElementById('btnClearResults').addEventListener('click', () => {
+      data.results = [];
+      save();
+      renderResults();
+    });
+
+    function renderResults() {
+      const box = document.getElementById('resultsList');
+      if (!data.results.length) {
+        box.innerHTML = '<p style="color:var(--muted);">Todavía no se sortearon premios.</p>';
+        return;
+      }
+      box.innerHTML = data.results.map(r => `
+        <div class="result-row ${r.buyer ? 'won' : 'vacant'}">
+          <div>
+            <span class="num-badge">${pad(r.number, data.total)}</span>
+            <strong>${r.slot}.º Premio — ${r.prize}</strong>
+          </div>
+          <div style="font-weight:800;">
+            ${r.buyer ? '🏆 Ganó: ' + r.buyer : '⚠️ No vendido (vacante)'}
+          </div>
+        </div>
+      `).join('');
+    }
+
+    // OCR con Tesseract.js
+    document.getElementById('photoInput').addEventListener('change', async (e) => {
+      const files = [...e.target.files];
+      if (!files.length) return;
+      const status = document.getElementById('ocrStatus');
+      const draft = document.getElementById('ocrDraft');
+      let combined = draft.value ? draft.value + '\n' : '';
+
+      for (const file of files) {
+        status.textContent = `Leyendo ${file.name}...`;
+        const { data: ocr } = await Tesseract.recognize(file, 'spa');
+        const lines = ocr.text.split('\n').map(l => l.trim()).filter(Boolean);
+        for (const line of lines) {
+          const m = line.match(/^0*([1-9][0-9]{0,2}|1000)[\s,.-]+(.+)$/);
+          if (m) combined += `${m[1].padStart(3, '0')}, ${m[2].trim()}\n`;
+        }
+      }
+      draft.value = combined.trim();
+      status.textContent = 'Lectura terminada. Revisá nombres/números y tocá "Guardar en la rifa".';
+    });
+
+    document.getElementById('btnApplyDraft').addEventListener('click', () => {
+      const lines = document.getElementById('ocrDraft').value.split('\n');
+      let saved = 0;
+      for (const l of lines) {
+        const sep = l.includes(',') ? ',' : l.includes('-') ? '-' : null;
+        if (!sep) continue;
+        const [rawNum, ...rest] = l.split(sep);
+        const n = parseInt(rawNum.trim(), 10);
+        const name = rest.join(sep).trim();
+        if (n >= 1 && n <= data.total && name) {
+          data.buyers[n] = name;
+          saved++;
+        }
+      }
+      save();
+      renderAll();
+      alert(`Se cargaron ${saved} números.`);
+    });
+
+    document.getElementById('btnExportDraft').addEventListener('click', () => {
+      const entries = Object.entries(data.buyers)
+        .filter(([k, v]) => Number(k) <= data.total && v && v.trim())
+        .sort((a, b) => Number(a[0]) - Number(b[0]))
+        .map(([k, v]) => `${pad(k, data.total)}, ${v.trim()}`);
+      document.getElementById('ocrDraft').value = entries.join('\n');
+    });
+
+    // Grilla
+    function renderGrid() {
+      const q = document.getElementById('searchGrid').value.trim().toLowerCase();
+      const wrap = document.getElementById('gridNums');
+      const soldCount = Object.entries(data.buyers).filter(([k, v]) => Number(k) <= data.total && v && v.trim()).length;
+      document.getElementById('summaryPill').textContent = `${soldCount} / ${data.total} vendidos`;
+
+      wrap.innerHTML = '';
+      for (let i = 1; i <= data.total; i++) {
+        const buyer = (data.buyers[i] || '').trim();
+        const label = pad(i, data.total);
+        if (q && !label.includes(q) && !buyer.toLowerCase().includes(q)) continue;
+        const div = document.createElement('div');
+        div.className = 'cell' + (buyer ? ' sold' : '');
+        div.innerHTML = `<div>${label}</div><div class="small">${buyer || 'Libre'}</div>`;
+        div.addEventListener('click', () => {
+          const next = prompt(`Comprador para el ${label} (vacío = libre):`, buyer);
+          if (next === null) return;
+          if (next.trim()) data.buyers[i] = next.trim();
+          else delete data.buyers[i];
+          save();
+          renderAll();
+        });
+        wrap.appendChild(div);
+      }
+    }
+
+    document.getElementById('searchGrid').addEventListener('input', renderGrid);
+
+    function renderAll() {
+      renderResults();
+      renderGrid();
+    }
+    renderAll();
+  </script>
+</body>
+</html>
