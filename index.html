@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rifa</title>
+  <script src="https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js"></script>
+  <style>
+    :root {
+      --bg: #2b1d14;
+      --panel: #3d291d;
+      --card: #e8d8c8;
+      --card-soft: #f3e8dd;
+      --muted: #6b4c3b;
+      --red: #b91c1c;
+      --red-dark: #7f1d1d;
+      --ok-bg: #d9ead8;
+      --ok: #1b5e20;
+      --warn-bg: #f6dfc2;
+      --warn: #8a3b08;
+      --border: #b89b82;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--red);
+    }
+    .wrap { max-width: 1140px; margin: 0 auto; padding: 18px; }
+
+    .raffles-bar {
+      background: var(--panel);
+      border: 1px solid #6e4e3a;
+      border-radius: 14px;
+      padding: 12px 16px;
+      margin-bottom: 14px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .raffles-controls { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    select, input[type="number"], input[type="text"], textarea {
+      font: inherit;
+      color: var(--red);
+      background: var(--card-soft);
+      border: 1.5px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 11px;
+    }
+    select { font-weight: 700; min-width: 210px; }
+
+    .top {
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 18px 22px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .title-edit {
+      font-size: 1.85rem;
+      font-weight: 900;
+      color: var(--red);
+      background: var(--card-soft);
+      border: 2px dashed var(--red);
+      border-radius: 10px;
+      padding: 6px 12px;
+      min-width: 240px;
+      max-width: 500px;
+      width: 100%;
+    }
+    .config-inline { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; font-weight: 800; }
+    .config-inline input { width: 105px; font-weight: 900; }
+    .range-tag {
+      background: var(--panel);
+      color: #fecaca;
+      padding: 6px 12px;
+      border-radius: 999px;
+      font-size: 0.95rem;
+      font-weight: 900;
+    }
+
+    .tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .tab {
+      background: var(--panel);
+      color: #fca5a5;
+      border: 1px solid #6e4e3a;
+      padding: 10px 16px;
+      border-radius: 10px;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .tab.active { background: var(--red); border-color: var(--red); color: #fff5f5; }
+
+    .card {
+      display: none;
+      background: var(--card);
+      border: 2px solid var(--border);
+      border-radius: 16px;
+      padding: 22px;
+    }
+    .card.active { display: block; }
+    h3 { margin-top: 0; color: var(--red); }
+
+    .prizes-dynamic {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .prize-box {
+      background: var(--card-soft);
+      border: 1.5px solid var(--border);
+      border-radius: 12px;
+      padding: 10px;
+    }
+    .prize-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 6px;
+      font-size: 0.85rem;
+      font-weight: 900;
+      color: var(--red-dark);
+    }
+    .prize-box textarea {
+      width: 100%;
+      min-height: 70px;
+      font-size: 1rem;
+      font-weight: 700;
+      background: #fff8f2;
+    }
+
+    .btn {
+      background: var(--red);
+      color: #fff;
+      border: none;
+      padding: 11px 18px;
+      border-radius: 11px;
+      font-size: 1rem;
+      font-weight: 800;
+      cursor: pointer;
+    }
+    .btn:hover { background: var(--red-dark); }
+    .btn.sec { background: #5a3b28; color: #ffe4e6; }
+    .btn.ghost { background: var(--card-soft); color: var(--red); border: 1.5px solid var(--red); }
+    .btn.sm { padding: 7px 11px; font-size: 0.88rem; }
+
+    .live-actions { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 14px 0 18px; }
+    .results-grid { display: grid; gap: 12px; }
+    .result-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 12px;
+      padding: 15px 18px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      font-size: 1.12rem;
+      font-weight: 700;
+    }
+    .result-row.won { background: var(--ok-bg); border-color: #7bb67d; color: var(--ok); }
+    .result-row.vacant { background: var(--warn-bg); border-color: #d9a066; color: var(--warn); }
+    .num-badge {
+      font-size: 1.45rem;
+      font-weight: 900;
+      background: var(--bg);
+      color: #ff6b6b;
+      padding: 4px 14px;
+      border-radius: 10px;
+      margin-right: 10px;
+    }
+
+    .ocr-box {
+      border: 2px dashed var(--red);
+      border-radius: 14px;
+      padding: 18px;
+      background: var(--card-soft);
+      margin-bottom: 16px;
+    }
+    .grid-nums {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(106px, 1fr));
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .cell {
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 6px;
+      text-align: center;
+      cursor: pointer;
+      background: var(--card-soft);
+      color: var(--red);
+    }
+    .cell.sold { background: var(--ok-bg); border-color: #7bb67d; color: var(--ok); font-weight: 800; }
+    .cell .small { font-size: 0.74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    textarea.list-edit { width: 100%; min-height: 190px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <div class="raffles-bar">
+      <div class="raffles-controls">
+        <label for="raffleSelect" style="color:#fecaca; font-weight:800;">Sorteo activo:</label>
+        <select id="raffleSelect"></select>
+        <button class="btn sm" id="btnNewRaffle">+ Nuevo sorteo</button>
+        <button class="btn sm sec" id="btnDupRaffle">Duplicar</button>
+        <button class="btn sm ghost" id="btnDelRaffle">Eliminar</button>
+      </div>
+      <div style="color:#fecaca; font-size:0.9rem; font-weight:700;">
+        Guardado automático por sorteo
+      </div>
+    </div>
+
+    <div class="top">
+      <input id="titleInput" class="title-edit" type="text" value="Rifa" aria-label="Título del sorteo" />
+      <div class="config-inline">
+        <label for="totalInput">Cantidad de números (máx. 1000):</label>
+        <input id="totalInput" type="number" min="1" max="1000" placeholder="Ej: 100" />
+        <span class="range-tag" id="rangeTag">01/100</span>
+        <span id="summaryPill">0 vendidos</span>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" data-tab="live">🎥 Sorteo en vivo</button>
+      <button class="tab" data-tab="photo">📷 Cargar por foto (OCR)</button>
+      <button class="tab" data-tab="grid">🔢 Grilla y edición</button>
+    </div>
+
+    <!-- SORTEO EN VIVO -->
+    <section id="tab-live" class="card active">
+      <h3>Premios del sorteo (añadí los que necesites en vivo)</h3>
+      <div class="prizes-dynamic" id="prizesContainer"></div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; align-items:center;">
+        <button class="btn ghost sm" id="btnAddPrize">+ Añadir premio</button>
+        <span id="prizeCountLabel" style="font-weight:800; color:var(--muted);"></span>
+      </div>
+
+      <div class="live-actions">
+        <button class="btn" id="btnDrawAll">🎲 Sortear todos los premios</button>
+        <button class="btn sec" id="btnDrawOne">Sortear siguiente premio</button>
+        <button class="btn ghost" id="btnClearResults">Reiniciar resultados</button>
+      </div>
+
+      <div class="results-grid" id="resultsList"></div>
+    </section>
+
+    <!-- CARGA POR FOTO -->
+    <section id="tab-photo" class="card">
+      <h3>Digitalizar lista de vendidos desde foto</h3>
+      <p style="color:var(--muted); font-weight:600;">
+        Subí una o más fotos de tu planilla. Revisá el texto antes de guardar; los números no cargados quedan libres y, si salen, figuran como vacantes.
+      </p>
+      <div class="ocr-box">
+        <input id="photoInput" type="file" accept="image/*" multiple />
+        <div id="ocrStatus" style="margin-top:10px; font-weight:800;"></div>
+      </div>
+      <textarea id="ocrDraft" class="list-edit" placeholder="Ejemplo:&#10;01, Juan Pérez&#10;45, María Gómez"></textarea>
+      <div style="margin-top:12px; display:flex; gap:10px; flex-wrap:wrap;">
+        <button class="btn" id="btnApplyDraft">Guardar en este sorteo</button>
+        <button class="btn ghost" id="btnExportDraft">Exportar vendidos actuales</button>
+      </div>
+    </section>
+
+    <!-- GRILLA -->
+    <section id="tab-grid" class="card">
+      <input id="searchGrid" type="text" placeholder="Buscar número o nombre..." style="width:100%; max-width:340px;" />
+      <div class="grid-nums" id="gridNums"></div>
+    </section>
+  </div>
+
+  <script>
+    const STORAGE_KEY = 'rifas_dinamicas_v1';
+    const MAX_NUMBERS = 1000;
+
+    function makeRaffle(name = 'Rifa', total = 100) {
+      return {
+        id: 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+        title: name,
+        total,
+        prizes: [''],
+        buyers: {},
+        results: []
+      };
+    }
+
+    let store = (() => {
+      try {
+        const parsed = JSON.parse(localStorage.getItem(STORAGE_KEY) || 'null');
+        if (parsed && Array.isArray(parsed.raffles) && parsed.raffles.length) return parsed;
+      } catch {}
+      const first = makeRaffle('Rifa', 100);
+      return { activeId: first.id, raffles: [first] };
+    })();
+
+    const save = () => localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+    const current = () => store.raffles.find(r => r.id === store.activeId) || store.raffles[0];
+    const pad = (n, total) => String(n).padStart(Math.max(2, String(total).length), '0');
+
+    document.querySelectorAll('.tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.card').forEach(c => c.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    const raffleSelect = document.getElementById('raffleSelect');
+    document.getElementById('btnNewRaffle').addEventListener('click', () => {
+      const name = prompt('Nombre del nuevo sorteo:', `Sorteo ${store.raffles.length + 1}`);
+      if (name === null) return;
+      const qtyRaw = prompt('Cantidad de números (1 a 1000):', '100');
+      if (qtyRaw === null) return;
+      const total = Math.max(1, Math.min(MAX_NUMBERS, parseInt(qtyRaw, 10) || 100));
+      const r = makeRaffle(name.trim() || `Sorteo ${store.raffles.length + 1}`, total);
+      store.raffles.push(r);
+      store.activeId = r.id;
+      save();
+      syncUI();
+    });
+
+    document.getElementById('btnDupRaffle').addEventListener('click', () => {
+      const src = current();
+      const copy = structuredClone(src);
+      copy.id = 'r_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      copy.title = src.title + ' (copia)';
+      copy.results = [];
+      store.raffles.push(copy);
+      store.activeId = copy.id;
+      save();
+      syncUI();
+    });
+
+    document.getElementById('btnDelRaffle').addEventListener('click', () => {
+      if (store.raffles.length <= 1) return alert('Tiene que quedar al menos un sorteo.');
+      const r = current();
+      if (!confirm(`¿Eliminar "${r.title}"?`)) return;
+      store.raffles = store.raffles.filter(x => x.id !== r.id);
+      store.activeId = store.raffles[0].id;
+      save();
+      syncUI();
+    });
+
+    raffleSelect.addEventListener('change', () => {
+      store.activeId = raffleSelect.value;
+      save();
+      syncUI();
+    });
+
+    const titleInput = document.getElementById('titleInput');
+    const totalInput = document.getElementById('totalInput');
+
+    titleInput.addEventListener('input', () => {
+      const r = current();
+      r.title = titleInput.value || 'Rifa';
+      document.title = r.title;
+      save();
+      renderRaffleSelect();
+    });
+
+    totalInput.addEventListener('change', () => {
+      const r = current();
+      const val = Math.max(1, Math.min(MAX_NUMBERS, parseInt(totalInput.value, 10) || 1));
+      r.total = val;
+      totalInput.value = val;
+      save();
+      updateRangeBadge();
+      renderGrid();
+      renderResults();
+      renderRaffleSelect();
+    });
+
+    function updateRangeBadge() {
+      const r = current();
+      const start = pad(1, r.total);
+      document.getElementById('rangeTag').textContent = `${start}/${r.total}`;
+    }
+
+    // Premios dinámicos
+    const prizesContainer = document.getElementById('prizesContainer');
+    function renderPrizes() {
+      const r = current();
+      if (!Array.isArray(r.prizes) || r.prizes.length === 0) r.prizes = [''];
+      prizesContainer.innerHTML = '';
+      r.prizes.forEach((prizeText, idx) => {
+        const box = document.createElement('div');
+        box.className = 'prize-box';
+        box.innerHTML = `
+          <div class="prize-head">
+            <span>Premio ${idx + 1}</span>
+            ${r.prizes.length > 1 ? `<button type="button" class="btn ghost sm" data-remove="${idx}">Quitar</button>` : ''}
+          </div>
+          <textarea placeholder="Escribí el premio ${idx + 1}..." data-prize="${idx}">${prizeText || ''}</textarea>
+        `;
+        prizesContainer.appendChild(box);
+      });
+
+      prizesContainer.querySelectorAll('textarea[data-prize]').forEach(ta => {
+        ta.addEventListener('input', (e) => {
+          const i = Number(e.target.dataset.prize);
+          current().prizes[i] = e.target.value;
+          save();
+        });
+      });
+
+      prizesContainer.querySelectorAll('button[data-remove]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          const i = Number(e.target.dataset.remove);
+          const rCur = current();
+          rCur.prizes.splice(i, 1);
+          save();
+          renderPrizes();
+        });
+      });
+
+      document.getElementById('prizeCountLabel').textContent = `${r.prizes.length} ${r.prizes.length === 1 ? 'premio' : 'premios'}`;
+    }
+
+    document.getElementById('btnAddPrize').addEventListener('click', () => {
+      const r = current();
+      r.prizes.push('');
+      save();
+      renderPrizes();
+    });
+
+    function pickUniqueNumber(r, usedSet) {
+      const pool = [];
+      for (let i = 1; i <= r.total; i++) if (!usedSet.has(i)) pool.push(i);
+      if (!pool.length) return null;
+      const chosen = pool[Math.floor(Math.random() * pool.length)];
+      usedSet.add(chosen);
+      return chosen;
+    }
+
+    document.getElementById('btnDrawAll').addEventListener('click', () => {
+      const r = current();
+      const count = Math.max(1, r.prizes.length);
+      const used = new Set();
+      r.results = [];
+      for (let i = 0; i < count; i++) {
+        const num = pickUniqueNumber(r, used);
+        if (num === null) break;
+        const prizeName = (r.prizes[i] || '').trim() || `Premio ${i + 1}`;
+        const buyer = (r.buyers[num] || '').trim();
+        r.results.push({ slot: i + 1, prize: prizeName, number: num, buyer: buyer || null });
+      }
+      save();
+      renderResults();
+    });
+
+    document.getElementById('btnDrawOne').addEventListener('click', () => {
+      const r = current();
+      const used = new Set(r.results.map(x => x.number));
+      const num = pickUniqueNumber(r, used);
+      if (num === null) return alert('Ya se sortearon todos los números de este sorteo.');
+      const nextSlot = r.results.length + 1;
+      const prizeName = (r.prizes[r.results.length] || '').trim() || `Premio ${nextSlot}`;
+      const buyer = (r.buyers[num] || '').trim();
+      r.results.push({ slot: nextSlot, prize: prizeName, number: num, buyer: buyer || null });
+      save();
+      renderResults();
+    });
+
+    document.getElementById('btnClearResults').addEventListener('click', () => {
+      current().results = [];
+      save();
+      renderResults();
+    });
+
+    function renderResults() {
+      const r = current();
+      const box = document.getElementById('resultsList');
+      if (!r.results.length) {
+        box.innerHTML = '<p style="color:var(--muted); font-weight:700;">Todavía no se sortearon premios en este sorteo.</p>';
+        return;
+      }
+      box.innerHTML = r.results.map(x => `
+        <div class="result-row ${x.buyer ? 'won' : 'vacant'}">
+          <div>
+            <span class="num-badge">${pad(x.number, r.total)}</span>
+            <span>Premio ${x.slot} — ${x.prize}</span>
+          </div>
+          <div>${x.buyer ? '🏆 Ganó: ' + x.buyer : '⚠️ No vendido (vacante)'}</div>
+        </div>
+      `).join('');
+    }
+
+    document.getElementById('photoInput').addEventListener('change', async (e) => {
+      const files = [...e.target.files];
+      if (!files.length) return;
+      const status = document.getElementById('ocrStatus');
+      const draft = document.getElementById('ocrDraft');
+      let combined = draft.value ? draft.value + '\n' : '';
+      for (const file of files) {
+        status.textContent = `Leyendo ${file.name}...`;
+        const { data: ocr } = await Tesseract.recognize(file, 'spa');
+        for (const line of ocr.text.split('\n').map(l => l.trim()).filter(Boolean)) {
+          const m = line.match(/^0*([1-9][0-9]{0,2}|1000)[\s,.-]+(.+)$/);
+          if (m) combined += `${m[1].padStart(2, '0')}, ${m[2].trim()}\n`;
+        }
+      }
+      draft.value = combined.trim();
+      status.textContent = 'Listo. Revisá y tocá "Guardar en este sorteo".';
+    });
+
+    document.getElementById('btnApplyDraft').addEventListener('click', () => {
+      const r = current();
+      const lines = document.getElementById('ocrDraft').value.split('\n');
+      let saved = 0;
+      for (const l of lines) {
+        const sep = l.includes(',') ? ',' : l.includes('-') ? '-' : null;
+        if (!sep) continue;
+        const [rawNum, ...rest] = l.split(sep);
+        const n = parseInt(rawNum.trim(), 10);
+        const name = rest.join(sep).trim();
+        if (n >= 1 && n <= r.total && name) {
+          r.buyers[n] = name;
+          saved++;
+        }
+      }
+      save();
+      renderGrid();
+      alert(`Se cargaron ${saved} números en "${r.title}".`);
+    });
+
+    document.getElementById('btnExportDraft').addEventListener('click', () => {
+      const r = current();
+      const entries = Object.entries(r.buyers)
+        .filter(([k, v]) => Number(k) <= r.total && v && v.trim())
+        .sort((a, b) => Number(a[0]) - Number(b[0]))
+        .map(([k, v]) => `${pad(k, r.total)}, ${v.trim()}`);
+      document.getElementById('ocrDraft').value = entries.join('\n');
+    });
+
+    function renderGrid() {
+      const r = current();
+      const q = document.getElementById('searchGrid').value.trim().toLowerCase();
+      const wrap = document.getElementById('gridNums');
+      const soldCount = Object.entries(r.buyers).filter(([k, v]) => Number(k) <= r.total && v && v.trim()).length;
+      document.getElementById('summaryPill').textContent = `${soldCount} vendidos`;
+
+      wrap.innerHTML = '';
+      for (let i = 1; i <= r.total; i++) {
+        const buyer = (r.buyers[i] || '').trim();
+        const label = pad(i, r.total);
+        if (q && !label.includes(q) && !buyer.toLowerCase().includes(q)) continue;
+        const div = document.createElement('div');
+        div.className = 'cell' + (buyer ? ' sold' : '');
+        div.innerHTML = `<div>${label}</div><div class="small">${buyer || 'Libre'}</div>`;
+        div.addEventListener('click', () => {
+          const next = prompt(`Comprador para el ${label} (vacío = libre):`, buyer);
+          if (next === null) return;
+          if (next.trim()) r.buyers[i] = next.trim();
+          else delete r.buyers[i];
+          save();
+          renderGrid();
+        });
+        wrap.appendChild(div);
+      }
+    }
+
+    document.getElementById('searchGrid').addEventListener('input', renderGrid);
+
+    function renderRaffleSelect() {
+      const cur = current();
+      raffleSelect.innerHTML = store.raffles.map(r =>
+        `<option value="${r.id}" ${r.id === cur.id ? 'selected' : ''}>${r.title} (01/${r.total})</option>`
+      ).join('');
+    }
+
+    function syncUI() {
+      const r = current();
+      store.activeId = r.id;
+      renderRaffleSelect();
+      titleInput.value = r.title;
+      document.title = r.title;
+      totalInput.value = r.total;
+      updateRangeBadge();
+      renderPrizes();
+      renderResults();
+      renderGrid();
+    }
+
+    syncUI();
+  </script>
+</body>
+</html>
