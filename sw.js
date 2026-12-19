@@ -1,10 +1,11 @@
-const CACHE_NAME = 'rifa-sorteo-v1';
+const CACHE_NAME = 'rifa-sorteo-v2';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icon-192.png',
-  './icon-512.png'
+  './dado_3d_frente_192x192.png',
+  './dado_3d_frente_512x512.png',
+  './Icon.svg'
 ];
 
 self.addEventListener('install', (event) => {
