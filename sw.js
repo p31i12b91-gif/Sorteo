@@ -5,7 +5,7 @@ const ASSETS = [
   './manifest.json',
   './dado_3d_frente_192x192.png',
   './dado_3d_frente_512x512.png',
-  './Icon.svg'
+  './icon.svg'
 ];
 
 self.addEventListener('install', (event) => {
